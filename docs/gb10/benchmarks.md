@@ -1205,6 +1205,8 @@ spark-3066 is unaffected and still streaming.
 
 ## §20 Fleet clock topology — where PTP can and cannot go (2026-09-10)
 
+> Addresses and MACs in §20 and §21 were replaced by `<placeholder>` names on 2026-12-10; the real values live in local fleet config.
+
 Jitter work (§18) established that the SDK is not the jitter source and that the two
 imagers are hardware-synchronised to ~24 us *within one camera*. The next question is
 different and is a fleet property, not an SDK one: can two cameras on two hosts be put
@@ -1229,11 +1231,11 @@ enabled on both Sparks, so the system clock is currently NTP-disciplined.
 ### 20.2 The switch-facing path has no hardware timestamping at all
 
 `enP7p1s0` is the interface carrying the 10 GbE segment on both Sparks — the default
-route, the `192.168.50.x/32` address, and the `10.60.4.0/29` host-to-host segment. It
+route, the `<lab-lan>/32` address, and the `<spark-shared-segment>/29` host-to-host segment. It
 is a **Realtek `r8127`** (driver 11.014.00-NAPI, 10000Mb/s full duplex) and it reports
 `PTP Hardware Clock: none` with zero hardware-transmit timestamp modes. asuspro13
-reaches both Sparks over `enxf44dad092514`, a **USB** NIC holding `10.60.0.1`,
-`10.60.1.1`, `10.60.2.1` and `10.60.4.1` — also no PHC.
+reaches both Sparks over `enx<usb-nic-mac>`, a **USB** NIC holding `<p2p-a>.1`,
+`<p2p-b>.1`, `<p2p-c>.1` and `<spark-shared-segment>.1` — also no PHC.
 
 So there is no hardware-timestamp path between asuspro13 and either Spark, in either
 direction, on any address. That conclusion does not depend on the switch.
@@ -1241,7 +1243,7 @@ direction, on any address. That conclusion does not depend on the switch.
 ### 20.3 The switch is unmanaged, and LLDP is how we know
 
 `lldpctl` on spark-0060 reports exactly one neighbour on `enP7p1s0`: **spark-3066**
-(ChassisID `4c:bb:47:7d:30:66`, SysName `spark-3066`). From spark-3066 the neighbours
+(ChassisID `<spark-3066-mac>`, SysName `spark-3066`). From spark-3066 the neighbours
 on the same interface are **spark-0060** and **asuspro13**. No switch chassis appears
 from either side.
 
@@ -1293,8 +1295,8 @@ A point-to-point cable cannot produce this. On a direct link between 0060's `f1n
 *other* ConnectX-7 card in each chassis and cannot be electrically present on that wire.
 **All four live ports therefore sit in ONE shared L2 broadcast domain on a switch.**
 
-Note what this makes of the addressing: `10.55.154.0/24` and `10.55.155.0/24` are two IP
-subnets sharing a single broadcast domain. The `.152/.153/.154/.155` scheme with `.1` on
+Note what this makes of the addressing: `<cx7-subnet-a>/24` and `<cx7-subnet-b>/24` are two IP
+subnets sharing a single broadcast domain. The four-subnet scheme with `.1` on
 one host and `.2` on the other *looks* like four point-to-point links and is not.
 
 This discriminator required no change to link state — no interface was downed and no
@@ -1306,7 +1308,7 @@ hosts, each with an FS transceiver present reading `Power set: Off` and
 `Transmitter technology: 0xa0 (Copper cable unequalized)`. Both ends dark on a passive
 copper DAC implicates the cable or the switch ports, not either host. spark-3066's
 `f0np0` held carrier earlier the same day and lost it across a power cycle. The two live
-links carry traffic normally (`0060 -> 10.55.154.2` and `-> 10.55.155.2` both reachable
+links carry traffic normally (`0060 -> <cx7-subnet-a>.2` and `-> <cx7-subnet-b>.2` both reachable
 at 200000Mb/s).
 
 Whether that switch is a PTP transparent clock is still **unknown and unmeasured**, and
@@ -1353,7 +1355,7 @@ The reboot was authorised and performed at 17:19Z, CI having been drained first
 (`Runner.Worker` = 0 on both hosts).
 
 **It did not come back.** Unreachable for 15+ minutes on all eight known addresses:
-LAN `192.168.50.86`, tailnet `100.64.0.4`, both `/30` p2p addresses, and all four
+LAN `<spark-0060-lan>`, tailnet `<spark-0060-tailnet>`, both `/30` p2p addresses, and all four
 ConnectX-7 QSFP addresses. The QSFP paths were probed **from spark-3066**, which rules
 out an asuspro13-side or single-segment fault.
 
@@ -1363,8 +1365,8 @@ person plans a fleet reboot:
 - **Neither Spark has a BMC.** `ls /dev/ipmi*` returns nothing on both. A warm
   `systemctl reboot` is therefore the *only* remote lever, and there is no remote
   power-on. A Spark that does not come back needs hands.
-- **Wake-on-LAN does not recover it.** A magic packet to `4c:bb:47:7d:00:60`, sent on
-  the shared `10.60.4.0/29` segment from asuspro13, produced no response. WoL answers a
+- **Wake-on-LAN does not recover it.** A magic packet to `<spark-0060-mac>`, sent on
+  the shared `<spark-shared-segment>/29` segment from asuspro13, produced no response. WoL answers a
   powered-down NIC, not a host wedged in firmware.
 - **A dead host controller plausibly wedges POST.** The same fault that killed
   `xhci-hcd NVDA8000:00` is a candidate cause of the failure to boot, so this is not
