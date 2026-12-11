@@ -1231,7 +1231,7 @@ enabled on both Sparks, so the system clock is currently NTP-disciplined.
 ### 20.2 The switch-facing path has no hardware timestamping at all
 
 `enP7p1s0` is the interface carrying the 10 GbE segment on both Sparks — the default
-route, the `<lab-lan>/32` address, and the `<spark-shared-segment>/29` host-to-host segment. It
+route, the `<spark-lan>/32` address, and the `<spark-shared-segment>/29` host-to-host segment. It
 is a **Realtek `r8127`** (driver 11.014.00-NAPI, 10000Mb/s full duplex) and it reports
 `PTP Hardware Clock: none` with zero hardware-transmit timestamp modes. asuspro13
 reaches both Sparks over `enx<usb-nic-mac>`, a **USB** NIC holding `<p2p-a>.1`,
@@ -1272,7 +1272,7 @@ packet in hardware.
 > own ports on one wire. **There is a switch in the QSFP fabric.** Point-to-point
 > addressing is not evidence of point-to-point cabling.
 
-The four `10.55.15{2,3,4,5}.0/24` links (`.1` = spark-0060, `.2` = spark-3066, MTU 9000
+The four `<cx7-subnet-{a,b,c,d}>/24` links (`.1` = spark-0060, `.2` = spark-3066, MTU 9000
 on the `f0np0` pair) terminate on ConnectX-7 ports that **do** have a PHC and hardware
 transmit and receive timestamping at both ends. That half of the claim stands, and it
 is still the only path on this fleet where both endpoints can stamp in hardware.
