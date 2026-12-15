@@ -4,6 +4,9 @@ Index for the David-Martel librealsense fork's NVIDIA DGX Spark (GB10, aarch64, 
 USB-controller hardening, CUDA/GPU acceleration of the capture→process→render pipeline, and a
 RealSense→3D-pose→render test bed. All findings are HIL-measured on host spark-3066 (D435, FW 5.15.1.55).
 
+Platform tooling beyond RealSense (CUDA media/AI stack, QSFP/ConnectX-7 cluster automation), imported
+from the archived DGX-Spark repository, is in [`../dgx-spark/`](../dgx-spark/README.md).
+
 **Current master HEAD: `e657daba0` (tag `v2.58.1-gb10.1`). Run `just build-tag` for the live state.**
 
 ## Opt-in build defines (all OFF upstream = byte-identical; gate via `scripts/build-dgx-spark-gb10.sh`)

@@ -20,6 +20,10 @@
 # clean, and the pre-existing debt is paid down file by file as files are
 # touched, not in one unreviewable sweep.
 #
+# scripts/dgx-spark/ came from the archived David-Martel/DGX-Spark repository
+# (see docs/dgx-spark/README.md). Its own lint.yml gated those scripts there, so
+# this gate takes them over rather than letting them pass over an empty set.
+#
 # UPSTREAM CODE IS NEVER LINTED. The fork's standing rule is that imported
 # upstream sources are not edited, so linting them could only produce findings
 # nobody is allowed to fix.
@@ -100,7 +104,7 @@ jobs:
           fi
           echo "diffing $base..HEAD"
           git diff --name-only --diff-filter=ACMR "$base" HEAD \
-            | grep -E '^(scripts/gb10/.*\.(py|sh)|scripts/build-dgx-spark-gb10\.sh)$' \
+            | grep -E '^(scripts/gb10/.*\.(py|sh)|scripts/dgx-spark/.*\.(py|sh)|scripts/build-dgx-spark-gb10\.sh)$' \
             > changed.txt || true
           echo "--- fork-owned files changed ---"
           cat changed.txt
