@@ -220,6 +220,7 @@ preflight() {
 }
 
 detect() {
+  require_ip_base
   read_aliases
   ensure_run_dir
   latest_link
@@ -230,6 +231,9 @@ detect() {
 }
 
 snapshot_live() {
+  # Also reached from verify (and recover) when no saved verify-config.json
+  # exists, so check here and not only for the snapshot-live command.
+  require_ip_base
   read_aliases
   ensure_run_dir
   latest_link

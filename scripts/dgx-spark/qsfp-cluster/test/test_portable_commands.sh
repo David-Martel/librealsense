@@ -98,6 +98,22 @@ if grep -Fq 'IP base is required' "$TMP_ROOT/detect-base.log"; then
 fi
 grep -Fq 'missing executable nvsync helper' "$TMP_ROOT/detect-base.log"
 
+# verify (which the systemd timer runs) falls back to snapshot-live when no saved
+# verify-config.json exists. That fallback must refuse without an IP base too,
+# instead of matching addresses against an empty prefix.
+EMPTY_ROOT="$TMP_ROOT/empty-artifacts"
+mkdir -p "$EMPTY_ROOT"
+if PATH="$MOCK_BIN:$PATH" \
+    SPARK_QSFP_ALIASES="spark-test peer-test" \
+    SPARK_QSFP_NVSYNC="$TMP_ROOT/missing-nvsync" \
+    SPARK_QSFP_ARTIFACT_ROOT="$EMPTY_ROOT" \
+    SPARK_QSFP_RUN_ID="no-saved-config" \
+    "$SCRIPT" verify > "$TMP_ROOT/verify-no-config.log" 2>&1; then
+  echo 'verify unexpectedly succeeded with no saved config and no IP base' >&2
+  exit 1
+fi
+grep -Fq 'IP base is required' "$TMP_ROOT/verify-no-config.log"
+
 # A malformed base is refused too.
 if SPARK_QSFP_IP_BASE=192.0.2 run_portable detect > "$TMP_ROOT/detect-bad.log" 2>&1; then
   echo 'detect unexpectedly accepted a malformed IP base' >&2

@@ -93,7 +93,8 @@ No lint job compiles the SDK, builds CUDA media libraries or opens a camera.
 Two existing mocked regression scripts can run on Linux without a Spark. They
 need an executable temporary directory, `USER` set to an existing user with a
 same-named group, and the command-line prerequisites above; minimal containers
-may need those runtime settings provided explicitly:
+may need those runtime settings provided explicitly. These paths are from the
+repository root (from `scripts/dgx-spark/`, drop that prefix as the README does):
 
 ```bash
 bash scripts/dgx-spark/gb10-cuda/test/test_accel_install_fail_closed.sh

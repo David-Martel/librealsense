@@ -71,8 +71,10 @@ aliases.
 ## Safe Runbook
 
 Inspect first. `detect`, `snapshot-live` and `configure` need the first two
-octets of the Sync-managed CX7 subnet. There is no built-in default, because the
-subnet is site-specific; the commands refuse to run without it.
+octets of the Sync-managed CX7 subnet, and so does `verify` when no saved
+`verify-config.json` exists yet (it then takes a live snapshot). There is no
+built-in default, because the subnet is site-specific; those paths refuse to run
+without it. Set it in the timer unit's environment too if the timer may run first.
 
 ```bash
 cd path/to/librealsense/scripts/dgx-spark

@@ -2,7 +2,7 @@
 
 This folder and [`scripts/dgx-spark/`](../../scripts/dgx-spark/) hold everything
 worth keeping from `David-Martel/DGX-Spark`, which was folded into this fork on
-2026-12-15 and then archived for deletion. That repository was the development
+2026-12-15 so that repository could be archived and deleted. That repository was the development
 point for DGX Spark / GB10 platform enablement outside RealSense: a CUDA media and
 AI tooling framework (`gb10-cuda`) and NVIDIA Sync-backed QSFP/ConnectX-7 cluster
 automation (`qsfp-cluster`). Its third surface, a submodule pointing at this fork,
@@ -86,9 +86,9 @@ VIGIL application. See the [validation limits](build-test-run.md#validation-limi
 ## Provenance
 
 - **Source:** `David-Martel/DGX-Spark`, branch `main`, final commit
-  `dde6e8ea4fcd1db3fa0689562983ffbed734c2da` (2026-12-14, PR #12). The repository
-  was archived on 2026-12-15 and is scheduled for deletion, so links to it will stop
-  resolving.
+  `dde6e8ea4fcd1db3fa0689562983ffbed734c2da` (2026-12-14, PR #12). The owner
+  ordered the repository deleted on 2026-12-15 once this import lands, so links to it
+  will stop resolving.
 - **Archive:** a verified Git bundle of every ref (`main`, the eleven `refs/pull/*`
   heads and three `archive/backup/*` tags) plus JSON exports of issues, pull
   requests, review and issue comments, labels, rulesets, Actions workflows, runs,
@@ -111,7 +111,7 @@ VIGIL application. See the [validation limits](build-test-run.md#validation-limi
 | `docs/build-test-run.md` | Moved to [`build-test-run.md`](build-test-run.md). Links, run directory and test paths updated; the lint section now describes `gb10-lint.yaml`; the issue #10 link points at backlog section 9.8. |
 | `docs/GB10_REALSENSE_FINDINGS.md` | Dropped as a duplicate. It summarized this fork's own [`docs/gb10/`](../gb10/README.md), which is the maintained source. Its "all flags OFF by default" line described the upstream CMake defaults; `scripts/build-dgx-spark-gb10.sh` turns the cached ladders on, as `docs/gb10/README.md` says. |
 | `gb10-cuda/**` (31 files) | Moved to `scripts/dgx-spark/gb10-cuda/`. Unchanged except `TODO.md`: the operator's account name replaced with "the operator account", and section 9.8 added from issue #10. |
-| `qsfp-cluster/**` (7 files) | Moved to `scripts/dgx-spark/qsfp-cluster/`. The fabric IP base no longer defaults to the lab's private prefix: `bin/spark_qsfp_cluster.sh` now refuses `detect`, `snapshot-live` and `configure` until `--ip-base X.Y` or `SPARK_QSFP_IP_BASE` is given, and `lib/build_live_plan.py` makes `--ip-base` required. `test/test_portable_commands.sh` gains that refusal check with a positive control, and its fixture addresses move to the RFC 5737 documentation range `192.0.2.0/24`. `README.md`: SSH user and key name genericized, the IP-base requirement documented, the runbook `cd` updated, and the network-validator links moved from `vigil-spark` to its new name `sentinel-spark`. `systemd/spark-qsfp-verify.service`: `ExecStart` path updated. |
+| `qsfp-cluster/**` (7 files) | Moved to `scripts/dgx-spark/qsfp-cluster/`. The fabric IP base no longer defaults to the lab's private prefix: `bin/spark_qsfp_cluster.sh` now refuses `detect`, `snapshot-live` and `configure`, and the `verify` fallback that takes a live snapshot when no saved config exists, until `--ip-base X.Y` or `SPARK_QSFP_IP_BASE` is given; `verify` with a saved config (the systemd timer's case) needs no base. `lib/build_live_plan.py` makes `--ip-base` required and rejects anything but two octets. `test/test_portable_commands.sh` gains those refusal checks with a positive control, and its fixture addresses move to the RFC 5737 documentation range `192.0.2.0/24`. `README.md`: SSH user and key name genericized, the IP-base requirement documented, the runbook `cd` updated, and the network-validator links moved from `vigil-spark` to its new name `sentinel-spark`. `systemd/spark-qsfp-verify.service`: `ExecStart` path updated. |
 | `.github/workflows/lint.yml` | Replaced by extending [`gb10-lint.yaml`](../../.github/workflows/gb10-lint.yaml) to `scripts/dgx-spark/`. |
 | `.gitignore` | Rewritten as the scoped [`scripts/dgx-spark/.gitignore`](../../scripts/dgx-spark/.gitignore). The repository-wide patterns were not carried over. |
 | `.gitmodules`, `external/librealsense` | Obsolete: the submodule pointed at this fork. |

@@ -204,6 +204,8 @@ def main() -> int:
     # Required, no default: the fabric subnet is site-specific (see the wrapper).
     parser.add_argument("--ip-base", required=True)
     args = parser.parse_args()
+    if not re.fullmatch(r"\d{1,3}\.\d{1,3}", args.ip_base):
+        parser.error(f"--ip-base must be two octets (X.Y), got: {args.ip_base!r}")
 
     nodes = {
         alias: _load_node(args.run_dir, alias, args.ip_base) for alias in args.aliases
