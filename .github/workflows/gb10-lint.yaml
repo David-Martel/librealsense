@@ -129,6 +129,26 @@ jobs:
       - name: Test USB enumeration guard without hardware
         run: uv run --no-project --python 3.14 python scripts/gb10/test_gb10_ci_guard.py
 
+      - name: gb10-cuda hermetic installer tests
+        # Run the real installer scripts against mocked sudo/apt-get/uv, so no GB10 host, root or package
+        # transaction is involved. Each test carries its own controls. They run on every push, not only when a
+        # gb10-cuda file changes, because a change to a sourced helper (common.sh) can break them too.
+        # test_install_deps_tensorrt_guard.sh: the TensorRT dry-run guard fails closed (DGX-Spark#10).
+        # test_accel_install_fail_closed.sh: the inference-accel preflight refuses before provisioning.
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=(scripts/dgx-spark/gb10-cuda/test/test_*.sh)
+          if [[ ${#tests[@]} -eq 0 ]]; then
+            echo "::error::no gb10-cuda tests found; this step would pass over an empty set"
+            exit 1
+          fi
+          for t in "${tests[@]}"; do
+            echo "::group::$t"
+            bash "$t"
+            echo "::endgroup::"
+          done
+
       - name: Prove the linter actually runs
         # A gate that cannot fire is indistinguishable from a gate that passes.
         # This repo has already shipped one false green (a stress entry that

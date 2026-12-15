@@ -80,11 +80,24 @@ log "installing baseline/system dependencies"
 run_logged apt-install sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${apt_install[@]}"
 
 log "checking TensorRT dry-run before install"
-if sudo apt-get install -s tensorrt-dev tensorrt-libs libnvinfer-bin | tee "$GB10_LOGS/tensorrt-dry-run-$(timestamp).log" | grep -Eq 'Remv|REMOVE|nvidia-driver|cuda-toolkit-13-0'; then
+# The simulation is the admission check for the real install, so it must fail closed (DGX-Spark#10). The old form,
+# `if apt-get -s ... | tee LOG | grep -Eq PATTERN`, ran the real install whenever that pipeline was nonzero: when the
+# simulation itself failed, and when grep -q matched early and exited, so tee died of SIGPIPE on a long simulation.
+# Capture the full output and the exit status first, refuse a failed simulation, then match the captured text.
+trt_packages=(tensorrt-dev tensorrt-libs libnvinfer-bin)
+trt_dry_run_log="$GB10_LOGS/tensorrt-dry-run-$(timestamp).log"
+trt_sim_status=0
+trt_simulation="$(sudo apt-get install -s "${trt_packages[@]}")" || trt_sim_status=$?
+printf '%s\n' "$trt_simulation" > "$trt_dry_run_log"
+log "TensorRT dry-run exit status $trt_sim_status; output in $trt_dry_run_log"
+if [[ "$trt_sim_status" -ne 0 ]]; then
+  die "TensorRT dry-run failed (exit $trt_sim_status); refusing the real TensorRT install. See $trt_dry_run_log"
+fi
+if grep -Eq 'Remv|REMOVE|nvidia-driver|cuda-toolkit-13-0' <<<"$trt_simulation"; then
   log "TensorRT dry-run indicates driver/CUDA baseline changes; skipping TensorRT install"
   touch "$GB10_STATE/tensorrt-skipped-needs-review.done"
 else
-  run_logged tensorrt-install sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tensorrt-dev tensorrt-libs libnvinfer-bin
+  run_logged tensorrt-install sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${trt_packages[@]}"
 fi
 
 mark_done install-deps

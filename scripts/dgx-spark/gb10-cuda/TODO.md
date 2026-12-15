@@ -387,17 +387,21 @@ repository (opened 2026-11-03, still open at archive time). This fork has issues
 disabled, so the item is tracked here. The original issue text is in the
 `issues.json` export listed in the [DGX Spark import notes](../../../docs/dgx-spark/README.md#provenance).
 
-- [ ] Make the TensorRT simulation guard in
-  [`scripts/install_deps.sh`](scripts/install_deps.sh) fail closed. It runs
+- [x] Make the TensorRT simulation guard in
+  [`scripts/install_deps.sh`](scripts/install_deps.sh) fail closed. It ran
   `if sudo apt-get install -s ... | tee ... | grep -Eq ...; then ... else install ... fi`
-  under `pipefail`. Static review found two ways into the real `-y` install branch
-  without a reliable admission decision: the simulation itself can fail, and an
-  early `grep -q` match can leave `tee` with SIGPIPE. Either makes the pipeline
-  nonzero, and a nonzero pipeline takes the `else` (install) branch. Neither path has
-  been reproduced against live APT.
-- [ ] Repair it by capturing the simulation output and exit status first, refusing a
-  failed simulation, and only then matching the complete captured output. Keep the
-  existing driver and CUDA patterns, and keep logs and exit status truthful.
-- [ ] Prove it with hermetic mocks, not a live package transaction: a failed simulation
-  and a long matching output must both refuse before the real install, and a valid
-  unrelated simulation must admit it (positive control).
+  under `pipefail`. Two paths led into the real `-y` install branch
+  without a reliable admission decision: the simulation itself could fail, and an
+  early `grep -q` match could leave `tee` with SIGPIPE. Either made the pipeline
+  nonzero, and a nonzero pipeline took the `else` (install) branch. Both are now
+  reproduced with mocks (below); neither was reproduced against live APT.
+- [x] Repaired: the guard captures the simulation output and exit status first, writes
+  the whole output to the dry-run log, refuses a failed simulation (the script exits
+  nonzero and does not mark `install-deps` done), and only then matches the captured
+  output with the unchanged driver and CUDA patterns.
+- [x] Proved with hermetic mocks in
+  [`test/test_install_deps_tensorrt_guard.sh`](test/test_install_deps_tensorrt_guard.sh),
+  run by the GB10 lint workflow: a failed simulation and a long early-matching
+  simulation both keep the real install from running, and fail against the old
+  pipeline. A short match (skip) and a clean simulation (install) are controls that
+  pass against both.
