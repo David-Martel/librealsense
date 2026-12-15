@@ -3,12 +3,21 @@
 # WHY THIS EXISTS
 # ---------------
 # This fork had no dispatchable CI at all. `Build_CI` and `static_analysis` are
-# `disabled_manually` (both failed on the June 2.58.2 upstream sync), and every
-# remaining workflow targets GitHub-hosted runners, which are disabled
-# account-wide. PRs therefore merged with an EMPTY check list -- including the
-# 2.58.4 fleet re-pin. That is a quieter failure than a suite that is collected
-# and never run, because nobody reads an absent check as evidence, but it is
-# still a hole.
+# `disabled_manually` (both failed on the June 2.58.2 upstream sync), and when
+# this gate was written GitHub-hosted runners were disabled account-wide, so PRs
+# merged with an EMPTY check list -- including the 2.58.4 fleet re-pin. That is
+# a quieter failure than a suite that is collected and never run, because nobody
+# reads an absent check as evidence, but it is still a hole.
+#
+# WHY IT RUNS ON A GITHUB-HOSTED RUNNER (2026-12-15)
+# --------------------------------------------------
+# The gate needs only git, uv, Ruff, bash and ShellCheck: no GB10, no CUDA, no
+# camera and nothing from the fleet. It used to run on the camera-less
+# self-hosted runner labelled `no-realsense-hardware`, which was retired with
+# its host, and the job then sat queued with no runner to take it. Hosted
+# runners work for this account again (CargoTools' hosted jobs passed on
+# 2026-12-14), so the gate moved to `ubuntu-latest`. A hosted runner has no USB
+# devices, so the RealSense refusal step below runs only on a self-hosted runner.
 #
 # SCOPED TO CHANGED FILES, DELIBERATELY
 # -------------------------------------
@@ -19,6 +28,10 @@
 # is green from day one AND ratchets: every new or modified GB10 file must be
 # clean, and the pre-existing debt is paid down file by file as files are
 # touched, not in one unreviewable sweep.
+#
+# scripts/dgx-spark/ came from the archived David-Martel/DGX-Spark repository
+# (see docs/dgx-spark/README.md). Its own lint.yml gated those scripts there, so
+# this gate takes them over rather than letting them pass over an empty set.
 #
 # UPSTREAM CODE IS NEVER LINTED. The fork's standing rule is that imported
 # upstream sources are not edited, so linting them could only produce findings
@@ -45,22 +58,25 @@ env:
   # contributor confusion this pin exists to prevent, and it was caught here only
   # because the hook rejected a file CI would have passed.
   RUFF_VERSION: "0.16.3"
+  # ShellCheck 0.11.0, through the shellcheck-py wheel that bundles the binary,
+  # so the hosted runner and a local `uvx` run check with the same build.
+  SHELLCHECK_PY_VERSION: "0.11.0.1"
+  UV_VERSION: "0.13.12"
 
 jobs:
   gb10-lint:
-    # `no-realsense-hardware` is load-bearing, not decorative. The fleet's D435s
-    # are deployed on spark-0060 and spark-3066 under live vigil workers, on a
-    # networked ROS 2 / CycloneDDS graph (ROS_DOMAIN_ID=42). A CI job that opened
-    # a camera would contend with a deployed sensor, and on this fleet that
-    # contention would not stay local to the host that caused it. This label
-    # matches only the camera-less asuspro13 runner.
-    runs-on: [self-hosted, Linux, X64, no-realsense-hardware]
+    # A hosted runner cannot see a RealSense camera, which is what the old
+    # `no-realsense-hardware` label guaranteed: a CI job that opened a camera
+    # would contend with a deployed sensor on the fleet's networked ROS 2 graph.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
       - name: Refuse to run on a host with a RealSense attached
+        # Only meaningful on a self-hosted runner; a hosted VM has no USB bus.
         # Fail if enumeration is unavailable or a matching camera is visible.
         # Container enumeration describes only its visible device namespace.
+        if: runner.environment == 'self-hosted'
         run: |
           set -euo pipefail
           usb_devices="$(lsusb)"
@@ -76,6 +92,10 @@ jobs:
           # Full history: the gate diffs against the merge base, which a shallow
           # clone cannot resolve.
           fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
 
       - name: Resolve the changed fork-owned files
         id: changed
@@ -100,7 +120,7 @@ jobs:
           fi
           echo "diffing $base..HEAD"
           git diff --name-only --diff-filter=ACMR "$base" HEAD \
-            | grep -E '^(scripts/gb10/.*\.(py|sh)|scripts/build-dgx-spark-gb10\.sh)$' \
+            | grep -E '^(scripts/gb10/.*\.(py|sh)|scripts/dgx-spark/.*\.(py|sh)|scripts/build-dgx-spark-gb10\.sh)$' \
             > changed.txt || true
           echo "--- fork-owned files changed ---"
           cat changed.txt
@@ -151,7 +171,8 @@ jobs:
           for f in "${files[@]}"; do bash -n "$f"; done
           # -S error matches the severity the fork's build script is already held
           # to; raising it to warning would be a separate, reviewable decision.
-          uvx --quiet --from shellcheck-py shellcheck -S error -- "${files[@]}"
+          uvx --quiet --from "shellcheck-py==${SHELLCHECK_PY_VERSION}" shellcheck --version
+          uvx --quiet --from "shellcheck-py==${SHELLCHECK_PY_VERSION}" shellcheck -S error -- "${files[@]}"
 
       - name: Report when there was nothing in scope
         if: steps.changed.outputs.count == '0'

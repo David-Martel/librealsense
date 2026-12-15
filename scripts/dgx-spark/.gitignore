@@ -1,0 +1,24 @@
+# Local output of the DGX Spark tooling imported from the archived DGX-Spark
+# repository. Scoped to this folder on purpose: the old repository-wide patterns
+# (*token*, *.so, build/, *.zip) would hide real files elsewhere in this fork.
+# See docs/dgx-spark/README.md.
+
+# Generated GB10 reports and local state (may hold host identifiers)
+gb10-cuda/reports/*
+!gb10-cuda/reports/README.md
+gb10-cuda/logs/
+gb10-cuda/state/
+gb10-cuda/build/
+gb10-cuda/install/
+gb10-cuda/src/
+gb10-cuda/venvs/
+
+# QSFP cluster run artifacts (hold live fabric addresses)
+qsfp-cluster/artifacts/
+
+# Credentials that the SDK download helpers handle
+.env
+.env.*
+BW_SESSION
+bwpass
+bwpass.*
