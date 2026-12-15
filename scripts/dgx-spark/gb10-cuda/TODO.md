@@ -395,13 +395,17 @@ disabled, so the item is tracked here. The original issue text is in the
   early `grep -q` match could leave `tee` with SIGPIPE. Either made the pipeline
   nonzero, and a nonzero pipeline took the `else` (install) branch. Both are now
   reproduced with mocks (below); neither was reproduced against live APT.
-- [x] Repaired: the guard captures the simulation output and exit status first, writes
-  the whole output to the dry-run log, refuses a failed simulation (the script exits
-  nonzero and does not mark `install-deps` done), and only then matches the captured
-  output with the unchanged driver and CUDA patterns.
+- [x] Repaired: the guard captures the simulation's stdout, stderr and exit status
+  first (with `LC_ALL=C`), writes them to the dry-run log, and refuses a failed
+  simulation (the script exits nonzero and does not mark `install-deps` done). It then
+  matches the captured output inside the shell (`[[ =~ ]]`, no external `grep` whose
+  failure could read as "no match") with the unchanged driver and CUDA patterns, and
+  admits the install only on positive evidence for each package: `Inst <package>` or
+  `<package> is already the newest version`.
 - [x] Proved with hermetic mocks in
   [`test/test_install_deps_tensorrt_guard.sh`](test/test_install_deps_tensorrt_guard.sh),
-  run by the GB10 lint workflow: a failed simulation and a long early-matching
-  simulation both keep the real install from running, and fail against the old
-  pipeline. A short match (skip) and a clean simulation (install) are controls that
-  pass against both.
+  run by the GB10 lint workflow. A failed simulation (whose `E:` line must reach the
+  log), a long early-matching simulation, a matching simulation with a failing `grep`
+  on `PATH`, and an empty successful simulation all keep the real install from
+  running. A short match (skip), a clean simulation and an already-installed one
+  (install) are controls that pass against every version of the guard.

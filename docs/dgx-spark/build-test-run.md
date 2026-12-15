@@ -13,13 +13,18 @@ target a DGX Spark: Linux aarch64, NVIDIA drivers and the system CUDA toolchain.
 The install recipe provisions system dependencies and needs `sudo`, package and
 network access. Review the [dependency installer](../../scripts/dgx-spark/gb10-cuda/scripts/install_deps.sh)
 before running it. Before the real TensorRT installation (which uses `-y`) it
-simulates `apt-get install -s tensorrt-dev tensorrt-libs libnvinfer-bin`, writes
-the whole simulation to a `tensorrt-dry-run-*.log` under `/opt/gb10-cuda/logs`, and
-fails closed: a failed simulation stops the script with a nonzero exit before any
-TensorRT package is installed, and a simulation that would remove packages or touch
-the NVIDIA driver or `cuda-toolkit-13-0` skips TensorRT and leaves
-`tensorrt-skipped-needs-review.done` for review. The guard is tested with mocks,
-not against live APT, so still read the simulation log on a real host.
+simulates `apt-get install -s tensorrt-dev tensorrt-libs libnvinfer-bin` with
+`LC_ALL=C`, writes the simulation's stdout and stderr (including any apt `E:` line)
+to a `tensorrt-dry-run-*.log` under `/opt/gb10-cuda/logs`, and fails closed:
+a failed simulation stops the script with a nonzero exit before any TensorRT
+package is installed; a simulation that would remove packages or touch the NVIDIA
+driver or `cuda-toolkit-13-0` skips TensorRT and leaves
+`tensorrt-skipped-needs-review.done` for review; and a successful simulation is
+admitted only if it shows `Inst <package>` or `<package> is already the newest
+version` for each of the three packages, otherwise the script stops. The matching
+runs inside the shell, so a failing external tool cannot turn into an admission.
+The guard is tested with mocks, not against live APT, so still read the
+simulation log on a real host.
 Section 9.8 of the [GB10 backlog](../../scripts/dgx-spark/gb10-cuda/TODO.md#98-fail-closed-tensorrt-admission-in-install_depssh)
 records the repair. It was issue #10 of the archived DGX-Spark repository; a twin
 issue, `vigil-paradigm/DGX-Spark#5`, was filed on an organization fork that is no
@@ -109,8 +114,10 @@ provisioning before prerequisite admission using mocked commands, including a
 positive control that reaches provisioning. The
 [TensorRT guard test](../../scripts/dgx-spark/gb10-cuda/test/test_install_deps_tensorrt_guard.sh)
 runs the dependency installer against mocked `sudo` and `apt-get` and detects the
-real TensorRT install running after a failed simulation or after an early match on
-a long simulation; a short match and a clean simulation are its controls. The
+real TensorRT install running after a failed simulation, after an early match on
+a long simulation, after a matching simulation when `grep` fails, or after an empty
+successful simulation, plus a failed simulation's `E:` line missing from the log; a
+short match, a clean simulation and an already-installed one are its controls. The
 lint workflow runs both `gb10-cuda/test/test_*.sh` scripts on every push. The
 [portable-command test](../../scripts/dgx-spark/qsfp-cluster/test/test_portable_commands.sh) checks
 local doctor/verify behavior and refusal when the NVIDIA Sync helper is missing.
