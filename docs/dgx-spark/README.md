@@ -29,9 +29,10 @@ cd scripts/dgx-spark
 just -f gb10-cuda/justfile install-deps
 # Build FFmpeg (DGX Spark; OpenCV has separate SDK prerequisites)
 just -f gb10-cuda/justfile build-ffmpeg
-# Test (no Spark needed: lint the imported code, then the two mocked regressions)
+# Test (no Spark needed: lint the imported code, then the three mocked regressions)
 uvx ruff@0.16.3 check --select E,F --isolated qsfp-cluster/lib/*.py
 bash gb10-cuda/test/test_accel_install_fail_closed.sh
+bash gb10-cuda/test/test_install_deps_tensorrt_guard.sh
 bash qsfp-cluster/test/test_portable_commands.sh
 # Run (DGX Spark; prepares directories, runs a CUDA probe and writes a report)
 just -f gb10-cuda/justfile inventory
@@ -115,5 +116,5 @@ VIGIL application. See the [validation limits](build-test-run.md#validation-limi
 | `.github/workflows/lint.yml` | Replaced by extending [`gb10-lint.yaml`](../../.github/workflows/gb10-lint.yaml) to `scripts/dgx-spark/`. |
 | `.gitignore` | Rewritten as the scoped [`scripts/dgx-spark/.gitignore`](../../scripts/dgx-spark/.gitignore). The repository-wide patterns were not carried over. |
 | `.gitmodules`, `external/librealsense` | Obsolete: the submodule pointed at this fork. |
-| Issue #10 (open) | Carried into [backlog section 9.8](../../scripts/dgx-spark/gb10-cuda/TODO.md#98-fail-closed-tensorrt-admission-in-install_depssh); this fork has issues disabled. |
+| Issue #10 (open at archive time) | Carried into [backlog section 9.8](../../scripts/dgx-spark/gb10-cuda/TODO.md#98-fail-closed-tensorrt-admission-in-install_depssh), since this fork has issues disabled, and fixed there: `install_deps.sh` now fails closed on the TensorRT simulation, tested by `gb10-cuda/test/test_install_deps_tensorrt_guard.sh`. |
 | Pull requests #1 to #12 (all merged) | History only; preserved in the bundle and `pulls.json`. Their content is the final `main` imported here. |
